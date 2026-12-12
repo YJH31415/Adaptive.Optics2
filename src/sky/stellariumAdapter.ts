@@ -63,6 +63,7 @@ export type StellariumInstance = {
   c2s: (vector: number[]) => number[];
   anp: (angle: number) => number;
   anpm: (angle: number) => number;
+  pointAndLock: (object: EngineObject, duration?: number, fov?: number) => void;
 };
 
 type EngineOptions = {
@@ -161,14 +162,13 @@ export async function startStellarium(
           if (selection !== previousSelection) {
             previousSelection = selection;
             const selected = getSelectedSkyObject(instance);
-            if (
-              selected?.azimuthDegrees !== null &&
-              selected?.azimuthDegrees !== undefined &&
-              selected?.altitudeDegrees !== null &&
-              selected?.altitudeDegrees !== undefined
-            ) {
-              instance.core.observer.yaw = selected.azimuthDegrees * DEG_TO_RAD;
-              instance.core.observer.pitch = selected.altitudeDegrees * DEG_TO_RAD;
+            if (selection) {
+              // Use the engine's native tracking API. It updates the view smoothly
+              // and keeps the selected object centered as the sky/time advances.
+              instance.core.lock = selection;
+              instance.pointAndLock(selection, 0.8, 20 * DEG_TO_RAD);
+            } else {
+              instance.core.lock = null;
             }
             onSelectionChange?.(selected);
           }

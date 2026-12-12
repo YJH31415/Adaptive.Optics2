@@ -21,5 +21,5 @@ export function correctWavefront(phase:Float32Array,c:SimulationConfig){
  const mirror=new Float32Array(N*N),corrected=new Float32Array(N*N)
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let value=0;for(let a=0;a<m;a++)value+=commands[a]*inf(a,x,y);mirror[y*N+x]=value;corrected[y*N+x]=phase[y*N+x]+value}
  removePistonAndTipTilt(corrected,N)
- return{corrected,mirror,slopes,commands}
+ return{corrected,mirror,slopes,commands,interactionMatrix:Float32Array.from(interaction),interactionRows:rows,interactionCols:m}
 }

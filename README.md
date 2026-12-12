@@ -4,7 +4,7 @@ A browser-based adaptive-optics learning and simulation platform. The project se
 
 ## Status
 
-The initial foundation includes a responsive 16:9-first interface, a deterministic numerical optics core, a moving von Karman phase screen (frozen-flow approximation), Shack–Hartmann slope sampling, a regularized least-squares deformable-mirror controller, FFT-based PSF generation, 3D views, and GitHub Pages CI/CD.
+The initial foundation includes a responsive 16:9-first interface, a deterministic Fourier-mode turbulence surrogate, frozen-flow advection, Shack–Hartmann slope sampling, a regularized interaction-matrix DM controller, complex-field FFT PSF generation, 3D views, a Web Worker, and GitHub Pages CI/CD.
 
 The Stellarium Web Engine adapter is prepared for locally hosted engine assets. The upstream engine is not bundled automatically: its official build requires Emscripten/SCons and the upstream project is AGPL-3.0. Until the engine assets and data sources are added, the sky panel uses a clearly labelled local fallback star field rather than pretending the engine is connected.
 

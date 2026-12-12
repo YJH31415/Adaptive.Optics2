@@ -69,11 +69,13 @@ type EngineOptions = {
   wasmFile: string;
   canvas: HTMLCanvasElement;
   onReady: (instance: StellariumInstance) => void;
+  onAbort?: (reason: unknown) => void;
+  printErr?: (message: string) => void;
 };
 
 declare global {
   interface Window {
-    StelWebEngine?: (options: EngineOptions) => void;
+    StelWebEngine?: (options: EngineOptions) => Promise<StellariumInstance> | void;
   }
 }
 
@@ -142,24 +144,38 @@ export async function startStellarium(
       return;
     }
 
+    let initialized = false;
+    const finishInitialization = (instance: StellariumInstance) => {
+      if (initialized) return;
+      initialized = true;
+      try {
+        registerDataSources(instance, assetRoot + 'data/');
+        instance.core.fov = 60 * DEG_TO_RAD;
+        instance.change((_object, attribute) => {
+          if (attribute !== 'hovered') onChange();
+        });
+        onChange();
+        resolve(instance);
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    };
+
     try {
-      constructor({
+      const result = constructor({
         wasmFile: assetRoot + 'stellarium-web-engine.wasm',
         canvas,
-        onReady: instance => {
-          try {
-            registerDataSources(instance, assetRoot + 'data/');
-            instance.core.fov = 60 * DEG_TO_RAD;
-            instance.change((_object, attribute) => {
-              if (attribute !== 'hovered') onChange();
-            });
-            onChange();
-            resolve(instance);
-          } catch (error) {
-            reject(error instanceof Error ? error : new Error(String(error)));
-          }
-        }
+        onReady: finishInitialization,
+        onAbort: reason => reject(new Error('Stellarium WASM 중단: ' + String(reason))),
+        printErr: message => console.error('[Stellarium]', message)
       });
+      // MODULARIZE builds return a Promise. Observe it as well as onReady so
+      // startup failures are not silently lost and either completion path works.
+      if (result && typeof result.then === 'function') {
+        result.then(finishInitialization).catch(error => {
+          reject(error instanceof Error ? error : new Error(String(error)));
+        });
+      }
     } catch (error) {
       reject(error instanceof Error ? error : new Error(String(error)));
     }

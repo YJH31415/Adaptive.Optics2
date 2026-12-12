@@ -14,8 +14,53 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout application
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout pinned Stellarium Web Engine
+        uses: actions/checkout@v4
+        with:
+          repository: Stellarium/stellarium-web-engine
+          ref: e7ed3c82f3deefc22fc9ad830c0b03f18cfb7c10
+          path: .stellarium-engine
+          persist-credentials: false
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Stellarium build tools
+        run: python -m pip install --upgrade pip scons
+
+      - name: Build Stellarium Web Engine
+        working-directory: .stellarium-engine
+        run: |
+          make js
+          test -s build/stellarium-web-engine.js
+          test -s build/stellarium-web-engine.wasm
+          mkdir -p ../public/stellarium/data
+          cp build/stellarium-web-engine.js build/stellarium-web-engine.wasm ../public/stellarium/
+          cp LICENSE-AGPL-3.0.txt ../public/stellarium/
+          cp -a apps/test-skydata/. ../public/stellarium/data/
+
+      - name: Verify bundled Stellarium assets
+        run: |
+          test -s public/stellarium/stellarium-web-engine.js
+          test -s public/stellarium/stellarium-web-engine.wasm
+          test -s public/stellarium/data/stars/properties
+          test -s public/stellarium/data/skycultures/western/index.json
+          test -s public/stellarium/data/dso/properties
+          test -s public/stellarium/data/landscapes/guereins/properties
+          test -s public/stellarium/data/surveys/milkyway/properties
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -28,17 +73,19 @@ jobs:
         run: npm run test
       - name: Production build
         run: npm run build
-        env:
-          VITE_STELLARIUM_STARS_URL: ${{ vars.VITE_STELLARIUM_STARS_URL }}
-          VITE_STELLARIUM_SKYCULTURE_URL: ${{ vars.VITE_STELLARIUM_SKYCULTURE_URL }}
-          VITE_STELLARIUM_DSO_URL: ${{ vars.VITE_STELLARIUM_DSO_URL }}
-      - name: Verify build artifact
-        run: test -s dist/index.html && test -d dist/assets
+      - name: Verify production output
+        run: |
+          test -s dist/index.html
+          test -d dist/assets
+          test -s dist/stellarium/stellarium-web-engine.js
+          test -s dist/stellarium/stellarium-web-engine.wasm
+          test -s dist/stellarium/data/stars/properties
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
   deploy:
     if: github.event_name != 'pull_request'
     needs: build

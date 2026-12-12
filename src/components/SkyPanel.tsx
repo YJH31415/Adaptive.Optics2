@@ -1,5 +1,216 @@
-import {useEffect,useRef,useState} from 'react'
-import {startStellarium} from '../sky/stellariumAdapter'
-type Star={x:number;y:number;r:number;b:number;name?:string}
-const stars:Star[]=Array.from({length:180},(_,i)=>({x:((i*73+17)%997)/997,y:((i*137+43)%991)/991,r:.5+((i*19)%12)/10,b:.35+((i*7)%60)/100,name:i===5?'Vega':i===31?'Sirius':undefined}))
-export default function SkyPanel(){const canvasRef=useRef<HTMLCanvasElement>(null);const[az,setAz]=useState(180),[alt,setAlt]=useState(45),[zoom,setZoom]=useState(1),[engineReady,setEngineReady]=useState(false),[status,setStatus]=useState('Stellarium 엔진 연결 확인 중');useEffect(()=>{const canvas=canvasRef.current;if(!canvas)return;let ready=false;const timeout=window.setTimeout(()=>{if(!ready)setStatus('엔진 초기화 대기 시간 초과 · 대체 별 지도 표시')},15000);void startStellarium(canvas,()=>{ready=true;setEngineReady(true);window.clearTimeout(timeout);setStatus('Stellarium 엔진 초기화됨 · 별 데이터 요청')},message=>{window.clearTimeout(timeout);setStatus('대체 별 지도 · '+message)});return()=>window.clearTimeout(timeout)},[]);useEffect(()=>{if(engineReady)return;const canvas=canvasRef.current,ctx=canvas?.getContext('2d');if(!canvas||!ctx)return;const w=canvas.width,h=canvas.height;const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#09162a');g.addColorStop(1,'#02050c');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);for(const s of stars){const x=((s.x-.5)*zoom+.5+(az-180)/360+1)%1,y=((s.y-.5)*zoom+.5-(alt-45)/180+1)%1;ctx.beginPath();ctx.arc(x*w,y*h,s.r,0,Math.PI*2);ctx.fillStyle='rgba(220,232,255,'+s.b+')';ctx.fill();if(s.name){ctx.fillStyle='#a9c8ff';ctx.font='12px sans-serif';ctx.fillText(s.name,x*w+9,y*h-7)}}ctx.strokeStyle='rgba(107,151,220,.18)';ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke()},[az,alt,zoom,engineReady]);return <section className="panel sky-panel"><div className="panel-heading"><div><div className="eyebrow">ASTRONOMICAL VIEW</div><h2>하늘 관측</h2></div><span className="status"><i/>{status}</span></div><canvas ref={canvasRef} width={1200} height={420} className="sky-canvas"/><div className="sky-controls"><label>방위각<input type="range" min="0" max="360" value={az} disabled={engineReady} onChange={e=>setAz(+e.target.value)}/><b>{az}°</b></label><label>고도<input type="range" min="-10" max="90" value={alt} disabled={engineReady} onChange={e=>setAlt(+e.target.value)}/><b>{alt}°</b></label><label>시야 확대<input type="range" min=".6" max="2.5" step=".1" value={zoom} disabled={engineReady} onChange={e=>setZoom(+e.target.value)}/><b>{zoom.toFixed(1)}×</b></label></div><div className="sky-note">{engineReady?'Stellarium 캔버스 조작은 엔진 기본 마우스 입력을 사용합니다.':'실제 엔진 파일과 별 카탈로그가 준비되기 전까지 대체 별 지도를 표시합니다. 실제 천체 위치 데이터가 아닙니다.'}</div></section>}
+import { useEffect, useRef, useState } from 'react';
+import {
+  applyObserverSettings,
+  getSelectedSkyObject,
+  getSkyDataStatus,
+  startStellarium,
+  type SelectedSkyObject,
+  type StellariumInstance
+} from '../sky/stellariumAdapter';
+
+type Props = {
+  onSelectedObject: (object: SelectedSkyObject | null) => void;
+};
+
+function localDateTimeValue(date: Date) {
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+export default function SkyPanel({ onSelectedObject }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const engineRef = useRef<StellariumInstance | null>(null);
+  const [latitude, setLatitude] = useState(37.5665);
+  const [longitude, setLongitude] = useState(126.978);
+  const [elevation, setElevation] = useState(38);
+  const [dateTime, setDateTime] = useState(() => localDateTimeValue(new Date()));
+  const [azimuth, setAzimuth] = useState(180);
+  const [altitude, setAltitude] = useState(45);
+  const [fieldOfView, setFieldOfView] = useState(60);
+  const [sampleLandscape, setSampleLandscape] = useState(false);
+  const [engineReady, setEngineReady] = useState(false);
+  const [status, setStatus] = useState('Stellarium 엔진 파일 확인 중');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let cancelled = false;
+    let statusTimer = 0;
+    const timeout = window.setTimeout(() => {
+      if (!cancelled && !engineRef.current) {
+        setError('엔진 초기화가 30초 안에 끝나지 않았습니다. 네트워크 또는 WASM 파일을 확인하세요.');
+      }
+    }, 30000);
+
+    void startStellarium(canvas, () => {
+      if (cancelled) return;
+      const instance = engineRef.current;
+      if (instance) {
+        onSelectedObject(getSelectedSkyObject(instance));
+        setStatus(getSkyDataStatus(instance));
+      }
+    }).then(instance => {
+      if (cancelled) return;
+      engineRef.current = instance;
+      setEngineReady(true);
+      setStatus(getSkyDataStatus(instance));
+      onSelectedObject(getSelectedSkyObject(instance));
+      statusTimer = window.setInterval(() => {
+        if (!cancelled && engineRef.current) {
+          setStatus(getSkyDataStatus(engineRef.current));
+        }
+      }, 1200);
+    }).catch(reason => {
+      if (cancelled) return;
+      const message = reason instanceof Error ? reason.message : String(reason);
+      setError(message);
+      setStatus('Stellarium 연결 실패');
+      onSelectedObject(null);
+    });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      if (statusTimer) window.clearInterval(statusTimer);
+      engineRef.current = null;
+    };
+  }, [onSelectedObject]);
+
+  useEffect(() => {
+    const instance = engineRef.current;
+    if (!instance || !engineReady) return;
+
+    const utcMilliseconds = new Date(dateTime).getTime();
+    if (!Number.isFinite(utcMilliseconds)) {
+      setError('관측 시각이 올바르지 않습니다.');
+      return;
+    }
+    if (
+      !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+      !Number.isFinite(elevation)
+    ) {
+      setError('위도는 -90~90°, 경도는 -180~180°, 고도는 유효한 숫자여야 합니다.');
+      return;
+    }
+
+    try {
+      applyObserverSettings(instance, {
+        latitude,
+        longitude,
+        elevationMeters: elevation,
+        utcMilliseconds,
+        azimuthDegrees: azimuth,
+        altitudeDegrees: altitude,
+        fieldOfViewDegrees: fieldOfView,
+        sampleLandscapeVisible: sampleLandscape
+      });
+      setError('');
+      onSelectedObject(getSelectedSkyObject(instance));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  }, [
+    engineReady,
+    latitude,
+    longitude,
+    elevation,
+    dateTime,
+    azimuth,
+    altitude,
+    fieldOfView,
+    sampleLandscape,
+    onSelectedObject
+  ]);
+
+  return (
+    <section className="panel sky-panel">
+      <div className="panel-heading">
+        <div>
+          <div className="eyebrow">STELLARIUM WEB ENGINE</div>
+          <h2>실시간 천체 관측</h2>
+        </div>
+        <span className="status"><i className={engineReady ? 'ready' : 'waiting'} />{status}</span>
+      </div>
+
+      <div className="sky-stage">
+        <canvas
+          ref={canvasRef}
+          width={1600}
+          height={720}
+          className="sky-canvas"
+          aria-label="Stellarium 천체 관측 화면"
+        />
+        {!engineReady && (
+          <div className="sky-overlay" role="status">
+            <strong>{error ? '엔진 연결을 완료하지 못했습니다' : 'Stellarium 엔진 준비 중'}</strong>
+            <p>{error || '엔진과 천체 데이터가 준비되면 실제 하늘 화면이 여기에 표시됩니다.'}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="observer-grid">
+        <label>위도 (°)
+          <input type="number" min="-90" max="90" step="0.0001" value={latitude}
+            onChange={event => setLatitude(Number(event.target.value))} />
+        </label>
+        <label>경도 (°)
+          <input type="number" min="-180" max="180" step="0.0001" value={longitude}
+            onChange={event => setLongitude(Number(event.target.value))} />
+        </label>
+        <label>해발 고도 (m)
+          <input type="number" min="-500" max="9000" step="1" value={elevation}
+            onChange={event => setElevation(Number(event.target.value))} />
+        </label>
+        <label className="time-field">관측 시각 (현지 시간)
+          <input type="datetime-local" value={dateTime}
+            onChange={event => setDateTime(event.target.value)} />
+        </label>
+      </div>
+
+      <div className="sky-controls">
+        <label>방위각
+          <input type="range" min="0" max="360" step="1" value={azimuth}
+            disabled={!engineReady} onChange={event => setAzimuth(Number(event.target.value))} />
+          <b>{azimuth}°</b>
+        </label>
+        <label>고도
+          <input type="range" min="-10" max="90" step="1" value={altitude}
+            disabled={!engineReady} onChange={event => setAltitude(Number(event.target.value))} />
+          <b>{altitude}°</b>
+        </label>
+        <label>시야각
+          <input type="range" min="5" max="120" step="1" value={fieldOfView}
+            disabled={!engineReady} onChange={event => setFieldOfView(Number(event.target.value))} />
+          <b>{fieldOfView}°</b>
+        </label>
+      </div>
+
+      <div className="sky-options">
+        <label className="toggle">
+          <input type="checkbox" checked={sampleLandscape} disabled={!engineReady}
+            onChange={event => setSampleLandscape(event.target.checked)} />
+          샘플 지형 표시 (프랑스 Guéreins · 현재 관측지 지형 아님)
+        </label>
+        <button type="button" onClick={() => setDateTime(localDateTimeValue(new Date()))}>
+          현재 시각으로
+        </button>
+        <button type="button" onClick={() => {
+          setLatitude(37.5665);
+          setLongitude(126.978);
+          setElevation(38);
+        }}>
+          서울 예시 위치
+        </button>
+      </div>
+
+      {error && <div className="error-box" role="alert">{error}</div>}
+      <div className="sky-note">
+        천체 선택은 스텔라리움 화면에서 직접 클릭하세요. 별·별자리·심원천체는 함께 제공되는 공식 예제 카탈로그를 사용합니다.
+        샘플 지형은 관측지의 실제 지형을 뜻하지 않으며 기본적으로 꺼져 있습니다.
+      </div>
+    </section>
+  );
+}

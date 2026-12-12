@@ -20,7 +20,6 @@ export async function fetchTargetObservation(
       decDegrees < -90 || decDegrees > 90) {
     throw new Error('천체의 적경·적위 좌표가 올바르지 않습니다.');
   }
-  const raDegrees = raHours * 15;
   const params = new URLSearchParams({
     hips: 'CDS/P/DSS2/red',
     ra: (raHours * 15).toFixed(7),

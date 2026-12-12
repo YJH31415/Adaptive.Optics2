@@ -43,7 +43,7 @@ jobs:
       - name: Build Stellarium Web Engine
         working-directory: .stellarium-engine
         run: |
-          make js
+          emscons scons -j8 mode=release werror=0
           test -s build/stellarium-web-engine.js
           test -s build/stellarium-web-engine.wasm
           mkdir -p ../public/stellarium/data

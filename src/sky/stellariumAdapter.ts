@@ -151,9 +151,7 @@ export async function startStellarium(
             registerDataSources(instance, assetRoot + 'data/');
             instance.core.fov = 60 * DEG_TO_RAD;
             instance.change((_object, attribute) => {
-              if (attribute === 'selection' || attribute === 'utc' || attribute === 'tt') {
-                onChange();
-              }
+              if (attribute !== 'hovered') onChange();
             });
             onChange();
             resolve(instance);
@@ -207,8 +205,11 @@ export function getSelectedSkyObject(
   let altitudeDegrees: number | null = null;
   let azimuthDegrees: number | null = null;
 
-  if (Array.isArray(rawRaDec) && rawRaDec.length >= 2) {
-    const raDec = rawRaDec as number[];
+  if (
+    (Array.isArray(rawRaDec) || ArrayBuffer.isView(rawRaDec)) &&
+    (rawRaDec as ArrayLike<number>).length >= 2
+  ) {
+    const raDec = Array.from(rawRaDec as ArrayLike<number>);
     rightAscensionHours = instance.anp(raDec[0]) * 12 / Math.PI;
     declinationDegrees = instance.anpm(raDec[1]) * RAD_TO_DEG;
 
@@ -249,5 +250,6 @@ export function getSkyDataStatus(instance: StellariumInstance): string {
     const percent = Math.round(((active.value ?? 0) / (active.total ?? 1)) * 100);
     return (active.label || '천체 데이터') + ' 로딩 ' + percent + '%';
   }
-  return 'Stellarium 엔진 및 등록된 데이터 소스 준비 완료';
+  if (bars.length === 0) return '엔진 초기화 완료 · 천체 데이터 요청 확인 중';
+  return '등록된 천체 데이터 요청 완료';
 }

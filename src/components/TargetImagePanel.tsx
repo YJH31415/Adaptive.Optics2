@@ -46,11 +46,14 @@ export default function TargetImagePanel({ selectedObject, psfBefore, psfAfter, 
   const images = useMemo(() => {
     if (!observation) return null;
     const psfPixelScale = diffractionLimitArcsec(config) / 1.22;
-    return {
-      ideal: convolveWithPsf(observation.image, idealPsf, 64, observation.pixelScaleArcsec, psfPixelScale),
-      before: convolveWithPsf(observation.image, psfBefore, 64, observation.pixelScaleArcsec, psfPixelScale),
-      after: convolveWithPsf(observation.image, psfAfter, 64, observation.pixelScaleArcsec, psfPixelScale)
-    };
+    const ideal = convolveWithPsf(observation.image, idealPsf, 64, observation.pixelScaleArcsec, psfPixelScale);
+    const before = convolveWithPsf(observation.image, psfBefore, 64, observation.pixelScaleArcsec, psfPixelScale);
+    const after = convolveWithPsf(observation.image, psfAfter, 64, observation.pixelScaleArcsec, psfPixelScale);
+    let displayMax = 1e-8;
+    for (const image of [ideal, before, after]) {
+      for (const value of image) displayMax = Math.max(displayMax, value);
+    }
+    return { ideal, before, after, displayMax };
   }, [observation, idealPsf, psfBefore, psfAfter, config]);
 
   return (
@@ -72,9 +75,9 @@ export default function TargetImagePanel({ selectedObject, psfBefore, psfAfter, 
           {images && observation ? (
             <>
               <div className="image-grid target-image-grid">
-                <div className="panel image-card"><div className="panel-heading"><h3>이상적 기준</h3><span className="tag">DIFFRACTION ONLY</span></div><Heatmap values={images.ideal} size={64} label="회절 한계 PSF를 적용한 천체 영상"/></div>
-                <div className="panel image-card"><div className="panel-heading"><h3>보정 전</h3><span className="tag warn">ATMOSPHERE</span></div><Heatmap values={images.before} size={64} label="대기 난류 PSF를 적용한 천체 영상"/></div>
-                <div className="panel image-card"><div className="panel-heading"><h3>AO 보정 후</h3><span className="tag good">AO CORRECTED</span></div><Heatmap values={images.after} size={64} label="AO 잔여 PSF를 적용한 천체 영상"/></div>
+                <div className="panel image-card"><div className="panel-heading"><h3>이상적 기준</h3><span className="tag">DIFFRACTION ONLY</span></div><Heatmap values={images.ideal} maxValue={images.displayMax} size={64} label="회절 한계 PSF를 적용한 천체 영상"/></div>
+                <div className="panel image-card"><div className="panel-heading"><h3>보정 전</h3><span className="tag warn">ATMOSPHERE</span></div><Heatmap values={images.before} maxValue={images.displayMax} size={64} label="대기 난류 PSF를 적용한 천체 영상"/></div>
+                <div className="panel image-card"><div className="panel-heading"><h3>AO 보정 후</h3><span className="tag good">AO CORRECTED</span></div><Heatmap values={images.after} maxValue={images.displayMax} size={64} label="AO 잔여 PSF를 적용한 천체 영상"/></div>
               </div>
               <div className="panel science-note">
                 <strong>자료 해석 주의</strong>

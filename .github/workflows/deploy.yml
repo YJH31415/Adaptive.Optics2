@@ -80,6 +80,16 @@ jobs:
           test -s dist/stellarium/stellarium-web-engine.js
           test -s dist/stellarium/stellarium-web-engine.wasm
           test -s dist/stellarium/data/stars/properties
+
+      - name: Install browser smoke-test runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start production preview
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/vite-preview.log 2>&1 &
+      - name: Browser smoke test
+        run: node scripts/stellarium-smoke.mjs
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

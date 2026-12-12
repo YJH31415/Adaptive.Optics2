@@ -52,3 +52,9 @@ The sample catalogue is useful for integration testing but is not a complete
 observational database. The Guéreins landscape is a French sample panorama and
 is therefore disabled by default. A real local landscape must be selected only
 when a matching horizon dataset exists for the observer coordinates.
+
+The build workflow also patches the pinned upstream SCons configuration to
+explicitly export Emscripten's `_free` and `_malloc` functions. The upstream
+JavaScript bridge calls these functions to release temporary C strings and
+buffers; newer Emscripten versions no longer expose them unless they are listed
+in `EXPORTED_FUNCTIONS`.

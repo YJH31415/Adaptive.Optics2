@@ -26,7 +26,7 @@ value.
    running TypeScript checks, unit tests, and Vite production build.
 5. The deploy job publishes the complete `dist/` directory to GitHub Pages.
 
-The generated engine binaries are intentionally not committed to Git.
+The generated engine binaries are intentionally not committed to Git. The build patches the pinned upstream SCons flags to export `_free` and `_malloc` from WASM; the upstream JavaScript object bridge needs them to release temporary memory, and current Emscripten versions do not expose them implicitly.
 
 ## Data and geographic constraints
 

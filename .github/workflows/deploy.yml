@@ -40,6 +40,24 @@ jobs:
       - name: Install Stellarium build tools
         run: python -m pip install --upgrade pip scons
 
+      - name: Patch upstream Emscripten memory exports
+        working-directory: .stellarium-engine
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("SConstruct")
+          source = path.read_text()
+          old = """'-s', '"EXPORTED_FUNCTIONS=[]"',"""
+          new = """'-s', '"EXPORTED_FUNCTIONS=[\\'_free\\',\\'_malloc\\']"',"""
+          if old not in source:
+              raise SystemExit("Could not find upstream EXPORTED_FUNCTIONS setting")
+          source = source.replace(old, new, 1)
+          source = source.replace("    '_free',\\n    '_malloc',\\n", "", 1)
+          if "EXPORTED_FUNCTIONS=[]" in source or source.count("_free") != 1 or source.count("_malloc") != 1:
+              raise SystemExit("Failed to export the Emscripten memory functions")
+          path.write_text(source)
+          PY
+
       - name: Build Stellarium Web Engine
         working-directory: .stellarium-engine
         run: |

@@ -97,6 +97,12 @@ try {
     throw new Error('Stellarium canvas did not initialize a usable WebGL context.');
   }
 
+  // Aim at the horizon so the landscape HiPS imagery is requested,
+  // rather than testing only the initial 45-degree sky view.
+  const altitudeSlider = page.locator('.sky-controls input[type="range"]').nth(1);
+  await altitudeSlider.fill('0');
+  await page.waitForTimeout(5000);
+
   const requiredFragments = [
     'stellarium-web-engine.js',
     'stellarium-web-engine.wasm',
@@ -107,7 +113,7 @@ try {
   ];
   for (const fragment of requiredFragments) {
     if (!requestedUrls.some(url => url.includes(fragment))) {
-      throw new Error('Required runtime request was not observed: ' + fragment);
+      throw new Error('Required runtime request was not observed: ' + fragment + '\\nObserved requests: ' + requestedUrls.filter(url => url.includes('landscape') || url.includes('stellarium/data')).join('\\n'));
     }
   }
 

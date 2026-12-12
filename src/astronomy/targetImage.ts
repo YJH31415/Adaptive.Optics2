@@ -22,18 +22,19 @@ export async function fetchTargetObservation(
   }
   const raDegrees = raHours * 15;
   const params = new URLSearchParams({
-    Position: raDegrees.toFixed(7) + ',' + decDegrees.toFixed(7),
-    Survey: 'DSS2 Red',
-    Coordinates: 'J2000',
-    Projection: 'Tan',
-    Size: '0.08',
-    Pixels: '128',
-    Scaling: 'Linear',
-    Return: 'FITS'
+    hips: 'CDS/P/DSS2/red',
+    ra: (raHours * 15).toFixed(7),
+    dec: decDegrees.toFixed(7),
+    fov: '0.08',
+    width: '128',
+    height: '128',
+    projection: 'TAN',
+    coordsys: 'icrs',
+    format: 'fits'
   });
-  const sourceUrl = 'https://skyview.gsfc.nasa.gov/cgi-bin/images?' + params.toString();
+  const sourceUrl = 'https://alasky.cds.unistra.fr/hips-image-services/hips2fits?' + params.toString();
   const response = await fetch(sourceUrl, { signal, headers: { Accept: 'application/fits, application/octet-stream' } });
-  if (!response.ok) throw new Error('SkyView 자료 요청 실패 (HTTP ' + response.status + ').');
+  if (!response.ok) throw new Error('CDS HiPS2FITS 자료 요청 실패 (HTTP ' + response.status + ').');
   const buffer = await response.arrayBuffer();
   if (buffer.byteLength < 2880) throw new Error('SkyView가 유효한 FITS 이미지 대신 짧은 응답을 반환했습니다.');
   const image: FitsImage = parseFitsImage(buffer);
@@ -43,7 +44,7 @@ export async function fetchTargetObservation(
     unit: image.unit,
     width: image.width,
     height: image.height,
-    survey: 'DSS2 Red (Digitized Sky Survey 2)',
+    survey: 'CDS HiPS · DSS2 Red (Digitized Sky Survey 2)',
     sourceUrl
   };
 }

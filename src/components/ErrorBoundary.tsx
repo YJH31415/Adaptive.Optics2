@@ -1,0 +1,4 @@
+import {Component,type ErrorInfo,type ReactNode} from 'react'
+type Props={children:ReactNode}
+type State={error:Error|null}
+export default class ErrorBoundary extends Component<Props,State>{state:State={error:null};static getDerivedStateFromError(error:Error):State{return{error}}componentDidCatch(error:Error,info:ErrorInfo){console.error('Application render failure',error,info)}render(){if(this.state.error)return <main className="fatal-error"><h1>화면을 표시하지 못했습니다.</h1><p>일부 모듈에서 오류가 발생했습니다. 새로고침 후에도 문제가 지속되면 개발자 콘솔의 오류를 확인하세요.</p><pre>{this.state.error.message}</pre><button onClick={()=>window.location.reload()}>다시 불러오기</button></main>;return this.props.children}}

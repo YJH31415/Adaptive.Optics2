@@ -1,0 +1,8 @@
+import type {SimulationConfig} from './types'
+export const PHASE_SIZE=64
+const TAU=Math.PI*2
+function rng(seed:number){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296*2-1}}
+// Finite Fourier-mode Kolmogorov-like teaching surrogate; see docs/PHYSICS.md.
+export function createPhaseScreen(c:SimulationConfig,seed=31415){const random=rng(seed),n=PHASE_SIZE,out=new Float32Array(n*n),strength=Math.pow(0.14/Math.max(c.r0,0.025),5/6);for(let m=0;m<90;m++){const kx=1+Math.floor(Math.abs(random())*15),ky=1+Math.floor(Math.abs(random())*15),p=random()*Math.PI,a=strength*random()/Math.pow(kx*kx+ky*ky+1,11/12);for(let y=0;y<n;y++)for(let x=0;x<n;x++)out[y*n+x]+=a*Math.cos(TAU*(kx*x+ky*y)/n+p)}removePistonAndTipTilt(out,n);return out}
+export function advectPhaseScreen(a:Float32Array,seconds:number,wind:number,timeScale:number){const n=PHASE_SIZE,shift=((seconds*wind*timeScale*0.35)%n+n)%n,out=new Float32Array(a.length);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const sx=(x-shift+n)%n,x0=Math.floor(sx),x1=(x0+1)%n,t=sx-x0;out[y*n+x]=a[y*n+x0]*(1-t)+a[y*n+x1]*t}return out}
+export function removePistonAndTipTilt(a:Float32Array,n:number){let mean=0,mx=0,my=0;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=a[y*n+x];mean+=v;mx+=v*(x-(n-1)/2);my+=v*(y-(n-1)/2)}mean/=n*n;const norm=n*n*n/12;mx/=norm;my/=norm;for(let y=0;y<n;y++)for(let x=0;x<n;x++)a[y*n+x]-=mean+mx*(x-(n-1)/2)+my*(y-(n-1)/2)}

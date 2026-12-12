@@ -117,13 +117,14 @@ function registerDataSources(instance: StellariumInstance, dataRoot: string) {
   core.minor_planets.addDataSource({ url: root + 'mpcorb.dat', key: 'mpc_asteroids' });
   core.comets.addDataSource({ url: root + 'CometEls.txt', key: 'mpc_comets' });
 
-  // This sample landscape is in Guéreins, France. Keep it off by default so
-  // it is never mistaken for terrain at the selected observing location.
+  // Use Stellarium's bundled default sample landscape so the sky has a
+  // visible horizon/ground immediately. This is the upstream Guéreins sample,
+  // not terrain inferred from the observer's coordinates.
   core.landscapes.addDataSource({
     url: root + 'landscapes/guereins',
     key: 'guereins'
   });
-  core.landscapes.visible = false;
+  core.landscapes.visible = true;
   core.atmosphere.visible = true;
   core.constellations.lines_visible = true;
   core.milkyway.visible = true;

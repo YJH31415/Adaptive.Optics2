@@ -36,7 +36,8 @@ page.on('response', response => {
   const url = response.url();
   if (
     url.includes('stellarium-web-engine') ||
-    url.includes('/stellarium/data/')
+    url.includes('/stellarium/data/') ||
+    url.includes('data.stellarium.org/landscapes/guereins')
   ) {
     relevantResponses.push({
       url,
@@ -100,7 +101,9 @@ try {
     'stellarium-web-engine.js',
     'stellarium-web-engine.wasm',
     '/stellarium/data/stars/properties',
-    '/stellarium/data/skycultures/western/index.json'
+    '/stellarium/data/skycultures/western/index.json',
+    '/stellarium/data/landscapes/guereins/properties',
+    'data.stellarium.org/landscapes/guereins'
   ];
   for (const fragment of requiredFragments) {
     if (!requestedUrls.some(url => url.includes(fragment))) {
@@ -113,7 +116,9 @@ try {
     (
       item.url.includes('stellarium-web-engine') ||
       item.url.includes('/stellarium/data/stars/properties') ||
-      item.url.includes('/stellarium/data/skycultures/western/index.json')
+      item.url.includes('/stellarium/data/skycultures/western/index.json') ||
+      item.url.includes('/stellarium/data/landscapes/guereins/properties') ||
+      item.url.includes('data.stellarium.org/landscapes/guereins')
     )
   );
   if (failedAsset) {

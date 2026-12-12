@@ -27,7 +27,7 @@ export default function SkyPanel({ onSelectedObject }: Props) {
   const [azimuth, setAzimuth] = useState(180);
   const [altitude, setAltitude] = useState(45);
   const [fieldOfView, setFieldOfView] = useState(60);
-  const [sampleLandscape, setSampleLandscape] = useState(false);
+  const [sampleLandscape, setSampleLandscape] = useState(true);
   const [engineReady, setEngineReady] = useState(false);
   const [status, setStatus] = useState('Stellarium 엔진 파일 확인 중');
   const [error, setError] = useState('');
@@ -192,7 +192,7 @@ export default function SkyPanel({ onSelectedObject }: Props) {
         <label className="toggle">
           <input type="checkbox" checked={sampleLandscape} disabled={!engineReady}
             onChange={event => setSampleLandscape(event.target.checked)} />
-          샘플 지형 표시 (프랑스 Guéreins · 현재 관측지 지형 아님)
+          지형 표시 (기본 지형: 프랑스 Guéreins 샘플)
         </label>
         <button type="button" onClick={() => setDateTime(localDateTimeValue(new Date()))}>
           현재 시각으로
@@ -209,7 +209,7 @@ export default function SkyPanel({ onSelectedObject }: Props) {
       {error && <div className="error-box" role="alert">{error}</div>}
       <div className="sky-note">
         천체 선택은 스텔라리움 화면에서 직접 클릭하세요. 별·별자리·심원천체는 함께 제공되는 공식 예제 카탈로그를 사용합니다.
-        샘플 지형은 관측지의 실제 지형을 뜻하지 않으며 기본적으로 꺼져 있습니다.
+        기본 지형은 Stellarium에서 제공하는 프랑스 Guéreins 샘플입니다. 관측 위치에 맞춘 실제 지형 데이터는 아닙니다.
       </div>
     </section>
   );

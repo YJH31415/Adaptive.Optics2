@@ -50,8 +50,8 @@ milestone.
 - [ ] TypeScript check and unit tests pass.
 - [ ] GitHub Pages deployment succeeds.
 - [ ] Browser smoke test confirms the WASM initializes, the canvas renders,
-      catalogues load, observer controls move the view, and clicking a celestial
-      object updates RA/Dec/Alt/Az.
+      catalogues and the default Guéreins landscape load, observer controls move
+      the view, and clicking a celestial object updates RA/Dec/Alt/Az.
 - [ ] A location-matched landscape is added only after its horizon metadata and
       azimuth orientation are validated.
 

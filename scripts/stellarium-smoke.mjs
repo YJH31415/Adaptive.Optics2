@@ -109,7 +109,7 @@ try {
     '/stellarium/data/stars/properties',
     '/stellarium/data/skycultures/western/index.json',
     '/stellarium/data/landscapes/guereins/properties',
-    'data.stellarium.org/landscapes/guereins'
+    '/stellarium/data/landscapes/guereins/Norder0/Allsky.webp'
   ];
   for (const fragment of requiredFragments) {
     if (!requestedUrls.some(url => url.includes(fragment))) {
@@ -123,7 +123,7 @@ try {
       item.url.includes('stellarium-web-engine') ||
       item.url.includes('/stellarium/data/stars/properties') ||
       item.url.includes('/stellarium/data/skycultures/western/index.json') ||
-      item.url.includes('/stellarium/data/landscapes/guereins/properties') ||
+      item.url.includes('/stellarium/data/landscapes/guereins/') ||
       item.url.includes('data.stellarium.org/landscapes/guereins')
     )
   );

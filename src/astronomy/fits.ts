@@ -9,9 +9,12 @@ export type FitsImage = {
 
 function readCardValue(card: string): string | null {
   if (card.slice(8, 10) !== '= ') return null;
-  const raw = card.slice(10).split('/')[0].trim();
-  if (raw.startsWith("'")) return raw.slice(1, raw.lastIndexOf("'")).trim();
-  return raw;
+  const raw = card.slice(10).trim();
+  if (raw.startsWith("'")) {
+    const closingQuote = raw.indexOf("'", 1);
+    return closingQuote >= 0 ? raw.slice(1, closingQuote).trim() : raw.slice(1).trim();
+  }
+  return raw.split('/')[0].trim();
 }
 
 export function parseFitsImage(buffer: ArrayBuffer): FitsImage {

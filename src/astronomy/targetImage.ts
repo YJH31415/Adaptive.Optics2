@@ -70,7 +70,7 @@ export function convolveWithPsf(
     throw new Error('영상과 PSF의 크기가 일치하지 않습니다.');
   }
   const kernelRadius = 15;
-  const center = (size - 1) / 2;
+  const center = size / 2;
   const pixelScale = imagePixelScaleArcsec && imagePixelScaleArcsec > 0
     ? imagePixelScaleArcsec : psfPixelScaleArcsec;
   const kernel = new Float32Array((kernelRadius * 2 + 1) ** 2);

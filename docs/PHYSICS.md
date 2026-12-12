@@ -12,11 +12,11 @@ with explicit outer scale `L0`, optional inner scale `l0`, correct FFT frequency
 
 ## Shack-Hartmann approximation
 
-The prototype samples finite-difference phase gradients on a regular subaperture grid. A physical sensor should compute each lenslet spot centroid from propagated subaperture intensity and include photon/read noise, spot truncation, obscuration, and centroid validity masks.
+The prototype samples finite-difference phase gradients at subaperture locations and builds an actuator-to-slope interaction matrix from the Gaussian influence functions. A regularized least-squares system is solved by coordinate descent. This is a slope-reconstruction/control approximation, not a full Shack-Hartmann spot-centroid detector. A physical sensor should compute each lenslet spot centroid from propagated subaperture intensity and include photon/read noise, spot truncation, obscuration, and centroid validity masks.
 
 ## Deformable mirror
 
-The mirror is a zonal Gaussian influence-function basis. The controller fits negative phase samples with regularization. This is not a calibrated interaction-matrix reconstructor. A validated implementation should build `D` from actuator poke responses and solve `(D^T W D + lambda I)a = -D^T W s` using stable factorization or a validated iterative solver.
+The mirror is a zonal Gaussian influence-function basis. The controller fits the negative measured slope vector using a regularized interaction matrix. This is not a hardware-calibrated reconstructor. A validated implementation should build `D` from actuator poke responses and solve `(D^T W D + lambda I)a = -D^T W s` using stable factorization or a validated iterative solver.
 
 ## Image formation
 

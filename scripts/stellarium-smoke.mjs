@@ -16,8 +16,18 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 const pageErrors = [];
 const relevantResponses = [];
 const requestedUrls = [];
+const failedRequests = [];
 
+await page.addInitScript(() => {
+  window.addEventListener('unhandledrejection', event => {
+    console.error('UNHANDLED_PROMISE', String(event.reason));
+  });
+});
 page.on('pageerror', error => pageErrors.push(error.message));
+page.on('requestfailed', request => failedRequests.push({
+  url: request.url(),
+  failure: request.failure()?.errorText
+}));
 page.on('console', message => {
   if (message.type() === 'error') pageErrors.push(message.text());
 });
@@ -28,7 +38,11 @@ page.on('response', response => {
     url.includes('stellarium-web-engine') ||
     url.includes('/stellarium/data/')
   ) {
-    relevantResponses.push({ url, status: response.status() });
+    relevantResponses.push({
+      url,
+      status: response.status(),
+      contentType: response.headers()['content-type'] ?? ''
+    });
   }
 });
 
@@ -72,7 +86,9 @@ try {
       canvasState,
       requestedUrls,
       relevantResponses,
-      pageErrors
+      pageErrors,
+      failedRequests,
+      engineGlobalType: await page.evaluate(() => typeof window.StelWebEngine)
     }, null, 2));
   }
 

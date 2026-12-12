@@ -68,7 +68,7 @@ export default function TargetImagePanel({ selectedObject, psfBefore, psfAfter, 
             {observation && <div><small>{observation.survey} · {observation.width} × {observation.height} px</small><small>Pixel scale: {observation.pixelScaleArcsec?.toFixed(3) ?? '헤더에 없음'} arcsec/px · Unit: {observation.unit ?? '미기재'}</small></div>}
             {observation && <a href={observation.sourceUrl} target="_blank" rel="noreferrer">원본 FITS 출처</a>}
           </div>
-          {error && <div className="error-box target-error" role="alert">{error} 브라우저의 외부 데이터 접근(CORS) 제한일 수도 있습니다. <a href={`https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fred&format=fits&projection=TAN&coordsys=icrs&width=128&height=128&fov=0.08&ra=${(ra! * 15).toFixed(6)}%2C${dec!.toFixed(6)}&Survey=DSS2%20Red`} target="_blank" rel="noreferrer">SkyView에서 직접 확인</a></div>}
+          {error && <div className="error-box target-error" role="alert">{error} 브라우저의 외부 데이터 접근(CORS) 제한일 수도 있습니다. <a href={`https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fred&format=fits&projection=TAN&coordsys=icrs&width=128&height=128&fov=0.08&ra=${(ra! * 15).toFixed(6)}%2C${dec!.toFixed(6)}&Survey=DSS2%20Red`} target="_blank" rel="noreferrer">CDS HiPS2FITS에서 직접 확인</a></div>}
           {images && observation ? (
             <>
               <div className="image-grid target-image-grid">

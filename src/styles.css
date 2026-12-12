@@ -21,3 +21,17 @@
 .sky-note{line-height:1.6}
 @media(max-width:900px){.observer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.status{max-width:60%}}
 @media(max-width:600px){.observer-grid{grid-template-columns:1fr 1fr}.time-field{grid-column:span 2}.sky-options{align-items:flex-start}.sky-options .toggle{width:100%;margin-bottom:4px}.status{max-width:55%;font-size:9px}}
+
+/* Real survey FITS image comparison */
+.target-empty{color:#91a4bf;font-size:12px;line-height:1.7}
+.target-meta{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.target-meta strong,.target-meta small{display:block}
+.target-meta strong{font-size:13px}
+.target-meta small{font-size:10px;color:#91a4bf;margin-top:5px}
+.target-meta a,.target-error a{color:#8fc5ff;font-size:11px}
+.target-error{line-height:1.7}
+.target-image-grid{margin-top:12px}
+.science-note{margin-top:12px;border-color:#725b35;background:linear-gradient(145deg,rgba(45,34,19,.8),rgba(20,20,22,.95))}
+.science-note strong{font-size:11px;color:#e8c17d}
+.science-note p{font-size:11px;line-height:1.75;color:#c2b69e;margin:8px 0 0}
+@media(max-width:600px){.target-meta{align-items:flex-start;flex-direction:column}}

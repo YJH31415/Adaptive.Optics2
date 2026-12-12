@@ -51,6 +51,7 @@ export type StellariumInstance = {
     observer: EngineObserver;
     fov: number;
     selection: EngineObject | null;
+    lock?: EngineObject | null;
     progressbars?: ProgressBar[];
   };
   change: (callback: (object: unknown, attribute: string) => void) => void;

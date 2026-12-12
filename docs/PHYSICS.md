@@ -1,34 +1,33 @@
 # Physics model and validation notes
 
-## Atmospheric phase
+## Atmospheric phase screen — von Karman spectrum
 
-The first prototype uses a finite sum of spatial Fourier modes with a Kolmogorov-like high-frequency power-law envelope. Strength is scaled approximately as `(0.14 m / r0)^(5/6)`. A periodic phase screen is translated using a one-dimensional frozen-flow shift.
+The phase generator synthesizes a real-valued random screen from Hermitian-symmetric complex Gaussian Fourier coefficients using
 
-This is a visualization-grade surrogate, not a statistically rigorous von Karman generator. A research-grade implementation must generate complex Gaussian Fourier coefficients with PSD
+`W_phi(kappa) = 0.023 r0^(-5/3) (kappa^2 + kappa0^2)^(-11/6) exp(-(kappa l0)^2)`,
+with `kappa0 = 2 pi / L0`. The finite realization is calibrated against the inertial-range Kolmogorov structure function `D_phi(rho)=6.88(rho/r0)^(5/3)`. The phase is in radians at the reference wavelength; the pupil phase is scaled by `550 nm / wavelength` during image formation.
 
-`W_phi(kappa) = 0.023 r0^(-5/3) (kappa^2 + L0^(-2))^(-11/6)`
+The screen is translated with frozen flow using the configured wind speed and direction. The current implementation is a single periodic layer on a 64×64 grid. Multi-layer altitude-dependent turbulence, scintillation, finite exposure integration, and subharmonic low-frequency extension remain future work. The periodic boundary and finite grid limit the largest represented scales.
 
-with explicit outer scale `L0`, optional inner scale `l0`, correct FFT frequency spacing, Hermitian symmetry, wavelength scaling, and ensemble tests against the expected phase structure function.
+## Shack–Hartmann approximation
 
-## Shack-Hartmann approximation
-
-The prototype samples finite-difference phase gradients at subaperture locations and builds an actuator-to-slope interaction matrix from the Gaussian influence functions. A regularized least-squares system is solved by coordinate descent. This is a slope-reconstruction/control approximation, not a full Shack-Hartmann spot-centroid detector. A physical sensor should compute each lenslet spot centroid from propagated subaperture intensity and include photon/read noise, spot truncation, obscuration, and centroid validity masks.
+The current WFS uses sampled phase gradients and an actuator-to-slope interaction matrix. It is not yet a propagated lenslet spot-array centroid sensor and does not yet include photon/read noise, spot truncation, obscuration, or centroid validity masks.
 
 ## Deformable mirror
 
-The mirror is a zonal Gaussian influence-function basis. The controller fits the negative measured slope vector using a regularized interaction matrix. This is not a hardware-calibrated reconstructor. A validated implementation should build `D` from actuator poke responses and solve `(D^T W D + lambda I)a = -D^T W s` using stable factorization or a validated iterative solver.
+The mirror is a zonal Gaussian influence-function basis. A regularized least-squares system is solved by coordinate descent. It is a numerical educational model, not a hardware-calibrated reconstructor. The residual piston is removed; tip/tilt is not artificially removed from the residual.
 
 ## Image formation
 
-Fraunhofer PSF is proportional to `|FFT(A exp(i phi))|^2`. The ideal reference must retain the finite circular pupil and its Airy diffraction pattern. The app must not treat an ideal star as a zero-size pixel.
+Fraunhofer PSF is proportional to `|FFT(A exp(i phi))|^2`. The ideal reference retains the finite circular pupil and Airy diffraction pattern. Strehl and RMS are numerical model outputs and require calibration/ensemble validation before scientific interpretation.
 
 ## Required validation before scientific claims
 
-- Verify phase structure-function slope near 5/3 over the inertial range.
+- Verify phase structure-function slope near 5/3 over the inertial range across many seeds.
 - Verify Fried-parameter normalization and wavelength scaling.
-- Verify FFT energy conservation and Airy pattern against first-zero radius `1.22 lambda / D`.
-- Verify DM residual decreases for a known low-order aberration.
+- Verify FFT energy conservation and Airy first-zero radius `1.22 lambda / D`.
+- Verify DM residual decreases for known low-order aberrations.
 - Verify WFS slope sign and scale using pure tip/tilt and defocus.
 - Verify closed-loop stability under explicit delay, noise, and gain sweeps.
 
-Displayed values are relative until these calibrations are implemented. Do not interpret current RMS or Strehl values as observatory-grade predictions.
+Do not interpret current values as observatory-grade predictions.

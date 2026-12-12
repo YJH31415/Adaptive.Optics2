@@ -1,3 +1,3 @@
-export type SimulationConfig={r0:number;windSpeed:number;wavelengthNm:number;telescopeDiameterM:number;aoEnabled:boolean;actuatorCount:number;sensorCount:number;timeScale:number}
+export type SimulationConfig={r0:number;windSpeed:number;windDirectionDeg:number;outerScaleM:number;innerScaleM:number;wavelengthNm:number;telescopeDiameterM:number;aoEnabled:boolean;actuatorCount:number;sensorCount:number;timeScale:number}
 export type SimulationFrame={phase:Float32Array;correctedPhase:Float32Array;mirror:Float32Array;psfBefore:Float32Array;psfAfter:Float32Array;idealPsf:Float32Array;strehlBefore:number;strehlAfter:number;rmsBefore:number;rmsAfter:number;sensorSlopes:Float32Array;actuatorCommands:Float32Array;interactionMatrix:Float32Array;interactionRows:number;interactionCols:number;size:number}
-export const DEFAULT_CONFIG:SimulationConfig={r0:0.14,windSpeed:8,wavelengthNm:550,telescopeDiameterM:2,aoEnabled:true,actuatorCount:8,sensorCount:8,timeScale:1}
+export const DEFAULT_CONFIG:SimulationConfig={r0:0.14,windSpeed:8,windDirectionDeg:35,outerScaleM:25,innerScaleM:0.005,wavelengthNm:550,telescopeDiameterM:2,aoEnabled:true,actuatorCount:8,sensorCount:8,timeScale:1}

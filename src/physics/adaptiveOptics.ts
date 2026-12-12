@@ -1,5 +1,5 @@
 import type {SimulationConfig} from './types'
-import {removePistonAndTipTilt,PHASE_SIZE} from './phaseScreen'
+import {removePiston,PHASE_SIZE} from './phaseScreen'
 const N=PHASE_SIZE
 function sample(a:Float32Array,x:number,y:number){const x0=Math.max(0,Math.min(N-1,Math.floor(x))),y0=Math.max(0,Math.min(N-1,Math.floor(y))),x1=Math.min(N-1,x0+1),y1=Math.min(N-1,y0+1),tx=x-x0,ty=y-y0;return(a[y0*N+x0]*(1-tx)+a[y0*N+x1]*tx)*(1-ty)+(a[y1*N+x0]*(1-tx)+a[y1*N+x1]*tx)*ty}
 function influence(x:number,y:number,ax:number,ay:number,s:number){return Math.exp(-((x-ax)**2+(y-ay)**2)/(2*s*s))}
@@ -20,6 +20,6 @@ export function correctWavefront(phase:Float32Array,c:SimulationConfig){
  for(let iteration=0;iteration<35;iteration++)for(let a=0;a<m;a++){let residual=rhs[a];for(let b=0;b<m;b++)if(b!==a)residual-=normal[a*m+b]*commands[b];commands[a]=residual/diag[a]}
  const mirror=new Float32Array(N*N),corrected=new Float32Array(N*N)
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let value=0;for(let a=0;a<m;a++)value+=commands[a]*inf(a,x,y);mirror[y*N+x]=value;corrected[y*N+x]=phase[y*N+x]+value}
- removePistonAndTipTilt(corrected,N)
+ removePiston(corrected)
  return{corrected,mirror,slopes,commands,interactionMatrix:Float32Array.from(interaction),interactionRows:rows,interactionCols:m}
 }

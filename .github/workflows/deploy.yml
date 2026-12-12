@@ -28,6 +28,10 @@ jobs:
         run: npm run test
       - name: Production build
         run: npm run build
+        env:
+          VITE_STELLARIUM_STARS_URL: ${{ vars.VITE_STELLARIUM_STARS_URL }}
+          VITE_STELLARIUM_SKYCULTURE_URL: ${{ vars.VITE_STELLARIUM_SKYCULTURE_URL }}
+          VITE_STELLARIUM_DSO_URL: ${{ vars.VITE_STELLARIUM_DSO_URL }}
       - name: Verify build artifact
         run: test -s dist/index.html && test -d dist/assets
       - name: Upload Pages artifact

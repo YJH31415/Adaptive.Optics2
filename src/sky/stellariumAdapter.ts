@@ -133,7 +133,8 @@ function registerDataSources(instance: StellariumInstance, dataRoot: string) {
 
 export async function startStellarium(
   canvas: HTMLCanvasElement,
-  onChange: () => void
+  onChange: () => void,
+  onSelectionChange?: (object: SelectedSkyObject | null) => void
 ): Promise<StellariumInstance> {
   const assetRoot = import.meta.env.BASE_URL + 'stellarium/';
   await loadEngineScript(assetRoot + 'stellarium-web-engine.js');
@@ -152,7 +153,25 @@ export async function startStellarium(
       try {
         registerDataSources(instance, assetRoot + 'data/');
         instance.core.fov = 60 * DEG_TO_RAD;
+        // A changed selection means the user clicked a different celestial
+        // object. Re-aim the view at its current horizontal coordinates.
+        let previousSelection = instance.core.selection;
         instance.change((_object, attribute) => {
+          const selection = instance.core.selection;
+          if (selection !== previousSelection) {
+            previousSelection = selection;
+            const selected = getSelectedSkyObject(instance);
+            if (
+              selected?.azimuthDegrees !== null &&
+              selected?.azimuthDegrees !== undefined &&
+              selected?.altitudeDegrees !== null &&
+              selected?.altitudeDegrees !== undefined
+            ) {
+              instance.core.observer.yaw = selected.azimuthDegrees * DEG_TO_RAD;
+              instance.core.observer.pitch = selected.altitudeDegrees * DEG_TO_RAD;
+            }
+            onSelectionChange?.(selected);
+          }
           if (attribute !== 'hovered') onChange();
         });
         onChange();

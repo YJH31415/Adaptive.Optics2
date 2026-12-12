@@ -51,6 +51,15 @@ export default function SkyPanel({ onSelectedObject }: Props) {
         onSelectedObject(getSelectedSkyObject(instance));
         setStatus(getSkyDataStatus(instance));
       }
+    }, selected => {
+      if (cancelled) return;
+      onSelectedObject(selected);
+      if (selected?.azimuthDegrees !== null && selected?.azimuthDegrees !== undefined) {
+        setAzimuth(Math.round(selected.azimuthDegrees));
+      }
+      if (selected?.altitudeDegrees !== null && selected?.altitudeDegrees !== undefined) {
+        setAltitude(Math.round(selected.altitudeDegrees));
+      }
     }).then(instance => {
       if (cancelled) return;
       engineRef.current = instance;

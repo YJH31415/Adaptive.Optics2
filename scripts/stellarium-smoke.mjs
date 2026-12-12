@@ -39,11 +39,19 @@ try {
   }
 
   await page.waitForSelector('.sky-canvas', { timeout: 15000 });
-  await page.waitForFunction(() => {
-    const status = document.querySelector('.sky-panel .status')?.textContent ?? '';
-    return !status.includes('엔진 파일 확인 중') && !status.includes('연결 실패');
-  }, { timeout: 60000 });
+  try {
+    await page.waitForFunction(() => {
+      const status = document.querySelector('.sky-panel .status')?.textContent ?? '';
+      const error = document.querySelector('.sky-panel .error-box')?.textContent ?? '';
+      return (!status.includes('엔진 파일 확인 중') && status.length > 0) || error.length > 0;
+    }, null, { timeout: 40000 });
+  } catch {
+    // Collect the actual startup state below instead of hiding the useful error
+    // behind a generic waitForFunction timeout.
+  }
 
+  const statusText = await page.locator('.sky-panel .status').innerText();
+  const errorText = await page.locator('.sky-panel .error-box').allInnerTexts();
   const canvasState = await page.locator('.sky-canvas').evaluate(canvas => {
     const context = canvas.getContext('webgl2') || canvas.getContext('webgl');
     return {
@@ -52,6 +60,21 @@ try {
       webgl: Boolean(context)
     };
   });
+
+  if (
+    statusText.includes('엔진 파일 확인 중') ||
+    statusText.includes('연결 실패') ||
+    errorText.length > 0
+  ) {
+    throw new Error('Stellarium startup diagnostic: ' + JSON.stringify({
+      statusText,
+      errorText,
+      canvasState,
+      requestedUrls,
+      relevantResponses,
+      pageErrors
+    }, null, 2));
+  }
 
   if (!canvasState.webgl || canvasState.width < 100 || canvasState.height < 100) {
     throw new Error('Stellarium canvas did not initialize a usable WebGL context.');

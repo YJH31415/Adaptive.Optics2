@@ -52,7 +52,7 @@ jobs:
           if old not in source:
               raise SystemExit("Could not find upstream EXPORTED_FUNCTIONS setting")
           source = source.replace(old, new, 1)
-          source = source.replace("    '_free',\\n    '_malloc',\\n", "", 1)
+          source = source.replace("    '_free',\n    '_malloc',\n", "", 1)
           if "EXPORTED_FUNCTIONS=[]" in source or source.count("_free") != 1 or source.count("_malloc") != 1:
               raise SystemExit("Failed to export the Emscripten memory functions")
           path.write_text(source)
